@@ -22,12 +22,11 @@ class CallManager: NSObject {
     
     func startCall(_ data: Data) {
         let handle = CXHandle(type: self.getHandleType(data.handleType), value: data.getEncryptHandle())
-        let uuid = UUID(uuidString: data.uuid)
-        let startCallAction = CXStartCallAction(call: uuid!, handle: handle)
+        guard let uuid = UUID(uuidString: data.uuid) else { return }
+        let startCallAction = CXStartCallAction(call: uuid, handle: handle)
         startCallAction.isVideo = data.type > 0
         let callTransaction = CXTransaction()
         callTransaction.addAction(startCallAction)
-        //requestCall
         self.requestCall(callTransaction, action: "startCall", completion: { _ in
             let callUpdate = CXCallUpdate()
             callUpdate.remoteHandle = handle
@@ -37,7 +36,7 @@ class CallManager: NSObject {
             callUpdate.supportsUngrouping = data.supportsUngrouping
             callUpdate.hasVideo = data.type > 0 ? true : false
             callUpdate.localizedCallerName = data.nameCaller
-            self.sharedProvider?.reportCall(with: uuid!, updated: callUpdate)
+            self.sharedProvider?.reportCall(with: uuid, updated: callUpdate)
         })
     }
     
@@ -66,17 +65,6 @@ class CallManager: NSObject {
     func connectedCall(call: Call) {
         let callItem = self.callWithUUID(uuid: call.uuid)
         callItem?.connectedCall(completion: nil)
-        
-        let answerAction = CXAnswerCallAction(call: call.uuid)        
-        let transaction = CXTransaction(action: answerAction)
-
-        callController.request(transaction) { error in
-            if let error = error {
-                print("Error answering call: \(error.localizedDescription)")
-            } else {
-                // Call successfully answered
-            }
-        }
     }
     
     func endCallAlls() {
